@@ -6,6 +6,9 @@
 [![Single file](https://img.shields.io/badge/build-none%20·%20single%20file-3b82f6.svg)](#项目结构)
 [![Model](https://img.shields.io/badge/model-gemini--4--live--translate-f59e0b.svg)](https://ai.google.dev/gemini-api/docs/live)
 [![Mobile](https://img.shields.io/badge/mobile-Android%20Chrome%20%2F%20iOS%20Safari-8b5cf6.svg)](#浏览器兼容性)
+[![Vercel](https://img.shields.io/badge/vercel-live--translate--coral--five-000000?logo=vercel)](https://live-translate-coral-five.vercel.app/)
+
+**在线使用：<https://live-translate-coral-five.vercel.app/>**（手机可直接打开并添加到主屏幕）
 
 <img src="docs/preview.png" alt="手机端界面截图" width="330" />
 
@@ -68,7 +71,7 @@
 
 ### 2. 打开页面
 
-- 在线版：打开你部署好的 HTTPS 网址。
+- 在线版：直接打开 <https://live-translate-coral-five.vercel.app/>。
 - 本地版：用**电脑版 Chrome / Edge** 直接双击 `index.html` 即可（`file://` 已适配）。
 - 安卓手机：**建议使用 HTTPS 网址**。通过文件管理器打开通常是 `content://`，浏览器会限制麦克风，可能无法收音。
 
