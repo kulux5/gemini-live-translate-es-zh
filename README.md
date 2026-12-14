@@ -25,6 +25,7 @@
 - [已知限制](#已知限制)
 - [浏览器兼容性](#浏览器兼容性)
 - [项目结构](#项目结构)
+- [本地修改与发布](#本地修改与发布)
 - [常见问题](#常见问题)
 - [参与贡献](#参与贡献)
 - [English summary](#english-summary)
@@ -203,6 +204,21 @@
 ```
 
 没有依赖、没有构建步骤。修改 `index.html` 后刷新浏览器即可生效。
+
+## 本地修改与发布
+
+仓库本身就是站点，克隆下来直接改：
+
+```bash
+git clone https://github.com/kulux5/gemini-live-translate-es-zh.git
+cd gemini-live-translate-es-zh
+# 编辑 index.html，用浏览器打开验证
+git add -A
+git commit -m "更新页面"
+git push
+```
+
+如果部署平台（Cloudflare Pages、Vercel、Netlify）绑定了这个仓库，推送后会自动重新发布；没有绑定的话，重新上传 `index.html` 即可。
 
 ## 常见问题
 
