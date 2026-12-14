@@ -221,7 +221,7 @@ git commit -m "更新页面"
 git push
 ```
 
-如果部署平台（Cloudflare Pages、Vercel、Netlify）绑定了这个仓库，推送后会自动重新发布；没有绑定的话，重新上传 `index.html` 即可。
+本仓库已绑定 **Vercel**：推送到 `main` 会自动触发生产部署，线上地址 <https://live-translate-coral-five.vercel.app/>。如果用其他平台（Cloudflare Pages、Netlify），同样可以绑定仓库实现推送即发布；未绑定时重新上传 `index.html` 即可。
 
 ## 常见问题
 
