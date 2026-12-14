@@ -1,0 +1,11 @@
+# 操作系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+
+# 本地开发与日志
+node_modules/
+*.log
+.env
+.env.*
