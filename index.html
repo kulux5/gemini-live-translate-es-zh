@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#ffffff" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>西语同传</title>
   <style>
     :root {
-      --bg: #000; --card: #121417; --card-border: #23272e;
-      --text: #f3f4f6; --text-dim: #9ca3af;
-      --accent: #10b981; --danger: #ef4444; --warn: #f59e0b;
-      --src-color: #60a5fa;
+      --bg: #edf3f8; --card: #ffffff; --card-border: #d9e3eb;
+      --text: #192e40; --text-dim: #52667a;
+      --accent: #007d6e; --danger: #c43240; --warn: #935800;
+      --src-color: #205da0;
       --zh-size: 19px;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -31,45 +31,61 @@
     .status-dot.connecting { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
     .status-dot.error { background: var(--danger); }
     h1 { font-size: 15px; font-weight: 600; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .timer { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-dim); background: #1c1f24; padding: 3px 8px; border-radius: 6px; flex-shrink: 0; }
-    .meter-bar-wrap { height: 3px; background: #1a1d22; flex-shrink: 0; }
-    .meter-bar { height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, #10b981, #34d399); transition: transform .08s linear; }
+    .timer { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-dim); background: #eff4f8; padding: 3px 8px; border-radius: 6px; flex-shrink: 0; }
+    .meter-bar-wrap { height: 3px; background: #e2eaf1; flex-shrink: 0; }
+    .meter-bar { height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, #007d6e, #34d399); transition: transform .08s linear; }
 
     main { flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 12px; gap: 10px; }
 
-    details.settings-panel { background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 10px 14px; flex-shrink: 0; max-height: 55vh; overflow-y: auto; }
-    details.settings-panel summary { font-size: 14px; font-weight: 500; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
-    details.settings-panel summary::-webkit-details-marker { display: none; }
-    details.settings-panel summary::after { content: "展开 ▾"; font-size: 12px; color: var(--text-dim); }
-    details.settings-panel[open] summary::after { content: "收起 ▴"; }
-    .settings-body { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+    [hidden] { display:none !important }
+    body { color-scheme:light }
+    main { width:100%; max-width:920px; margin:auto; min-height:0 }
+    nav { display:grid; grid-template-columns:1fr 1fr 1.35fr 1fr 1.15fr; gap:3px }
+    nav button,#doneBtn { background:none; border:none; color:#334e62; font:inherit; font-size:12px; padding:0; cursor:pointer }
+    nav button { display:grid; justify-items:center; align-content:center; gap:6px; height:64px; border-radius:12px }
+    nav svg,.wave { width:23px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round }
+    nav button:hover,nav [aria-expanded=true] { background:#d5efe9; color:#00695e }
+    #settingsPanel { flex:none; max-height:45dvh; overflow:auto; border:1px solid #bbdad5; border-radius:14px; background:#ffffff; padding:0 14px 14px }
+    .panel-title { position:sticky; top:0; display:flex; align-items:center; justify-content:space-between; background:#ffffff; font-size:14px; z-index:1 }
+    #doneBtn { color:#006e61; height:44px; min-width:44px; font-size:14px }
+    .settings-body { display:grid; gap:12px; grid-template-columns:minmax(0,1fr) }
+    .settings-body .row-inline { flex-wrap:wrap }
+    #promptInput { min-height:140px; font-size:16px }
+    #exportPane button { flex:1; min-height:44px }
+    #downloadBtn,#importBtn { background:#dcf5ee; color:#006458; border-color:#9ed8ca }
+    #importResult:empty { display:none }
+    main:has(#settingsPanel:not([hidden])) .empty-hint { display:none }
+    .transcript-box, .directions, #settingsPanel { box-shadow:0 3px 14px rgba(29,62,90,.045) }
+    .wave { width:68px; color:#008c79; display:block; margin:0 auto 14px }
+    .empty-hint strong { display:block; font-size:18px; margin-bottom:8px; color:#173447 }
+    .empty-hint small { display:block; margin:16px auto 0; max-width:280px; font-size:12px }
     .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-dim); }
     .row-inline { display: flex; gap: 8px; align-items: center; }
     .row-inline > .field { flex: 1; min-width: 0; }
     input[type="password"], input[type="text"], select, textarea {
-      width: 100%; background: #0a0b0d; border: 1px solid #2d323b; color: var(--text);
+      width: 100%; background: #f7fafc; border: 1px solid #c9d7e1; color: var(--text);
       border-radius: 8px; padding: 8px 10px; font-size: 16px; /* 16px 防止 iOS 聚焦时放大页面 */ font-family: inherit;
     }
     textarea { resize: vertical; min-height: 76px; line-height: 1.4; font-size: 14px; }
     .hint { font-size: 12px; color: var(--text-dim); line-height: 1.45; }
-    #envHint.error { color: #fca5a5; }
+    #envHint.error { color: #b91c1c; }
     button:disabled { opacity: .55; }
-    .btn-small { background: #1f242c; color: var(--text); border: 1px solid #323844; border-radius: 8px; padding: 9px 10px; font-size: 12px; white-space: nowrap; cursor: pointer; }
+    .btn-small { background: #f2f7fb; color: var(--text); border: 1px solid #cddbe6; border-radius: 8px; padding: 9px 10px; font-size: 12px; white-space: nowrap; cursor: pointer; }
     .checkbox-row { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 13px; cursor: pointer; }
     .checkbox-row input { width: 16px; height: 16px; accent-color: var(--accent); flex-shrink: 0; }
 
     .transcript-box { flex: 1; background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; position: relative; }
     .transcript-header { padding: 8px 12px; border-bottom: 1px solid var(--card-border); display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-dim); gap: 8px; }
     .transcript-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-    .transcript-actions button, .transcript-actions select { background: transparent; border: 1px solid #2e333d; color: var(--text-dim); border-radius: 6px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
-    .transcript-actions select { width: auto; color-scheme: dark; color: var(--text); }
+    .transcript-actions button, .transcript-actions select { background: transparent; border: 1px solid #d2dee7; color: var(--text-dim); border-radius: 6px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
+    .transcript-actions select { width: auto; color-scheme: light; color: var(--text); }
     .transcript-actions select:has(option:checked:not([value="both"])) { color: var(--accent); border-color: var(--accent); }
     #transcriptList { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; }
     .empty-hint { color: var(--text-dim); font-size: 13px; text-align: center; margin: auto; line-height: 1.6; padding: 0 12px; }
-    .msg-item { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid #1b1e24; }
+    .msg-item { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; border-bottom: 1px solid #e1e9ef; }
     .msg-src { font-size: 13px; color: var(--src-color); line-height: 1.4; }
     .msg-src:empty, .msg-dst:empty { display: none; }
-    .msg-dst { font-size: var(--zh-size); font-weight: 500; color: #fff; line-height: 1.45; }
+    .msg-dst { font-size: var(--zh-size); font-weight: 500; color: var(--text); line-height: 1.45; }
     .msg-item.live .msg-dst::after { content: "▍"; color: var(--accent); animation: blink 1s steps(1) infinite; margin-left: 1px; }
     @keyframes blink { 50% { opacity: 0; } }
     /* 隐藏不需要的文字及空段，保留双语数据供切换和复制。 */
@@ -77,24 +93,21 @@
     [data-view="source"] .msg-dst, [data-view="source"] .msg-item:has(.msg-src:empty) { display: none; }
     [data-view="source"] .msg-src { font-size: var(--zh-size); }
 
-    .jump-btn { position: absolute; right: 12px; bottom: 12px; display: none; background: var(--accent); color: #032216; border: none; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.5); }
+    .jump-btn { position: absolute; right: 12px; bottom: 12px; display: none; background: var(--accent); color: #ffffff; border: none; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.5); }
     .jump-btn.show { display: block; }
 
     footer { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--card-border); display: flex; gap: 10px; flex-shrink: 0; }
     .btn-main { flex: 1; height: 50px; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: transform .1s, background .2s; }
     .btn-main:active { transform: scale(.98); }
     .btn-main:disabled { opacity: .6; }
-    .btn-start { background: var(--accent); color: #032216; }
+    .btn-start { background: var(--accent); color: #ffffff; }
     .btn-stop { background: var(--danger); color: #fff; }
-    .btn-mute { width: 50px; height: 50px; border-radius: 12px; border: 1px solid #2e333d; background: #1a1d24; color: var(--text); font-size: 18px; cursor: pointer; flex-shrink: 0; }
-    .btn-mute.muted { border-color: var(--warn); color: var(--warn); background: #271f10; }
+    .btn-mute { width: 50px; height: 50px; border-radius: 12px; border: 1px solid #d2dee7; background: #f3f7fb; color: var(--text); font-size: 18px; cursor: pointer; flex-shrink: 0; }
+    .btn-mute.muted { border-color: var(--warn); color: var(--warn); background: #fff3d7; }
     .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: rgba(30,34,42,.96); border: 1px solid #374151; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; z-index: 999; opacity: 0; pointer-events: none; transition: opacity .25s; max-width: 90vw; text-align: center; }
     .toast.show { opacity: 1; }
     @media (max-width: 600px), (pointer: coarse) {
       main { padding: 8px; gap: 8px; min-height: 0; }
-      details.settings-panel { padding: 0 12px; max-height: 54dvh; }
-      details.settings-panel summary { min-height: 44px; }
-      .settings-body { margin: 0 0 12px; }
       .field, .row-inline { min-width: 0; }
       .row-inline select { min-width: 0; }
       .btn-small, select, input[type="password"] { min-height: 44px; }
@@ -112,17 +125,17 @@
       .transcript-actions button { flex: 1; }
     }
     @media (max-height: 520px) {
-      main:has(.settings-panel[open]) .transcript-box { display: none; }
-      details.settings-panel[open] { flex: 1; min-height: 0; max-height: none; }
+      main:has(#settingsPanel:not([hidden])) .transcript-box { display: none; }
+      #settingsPanel:not([hidden]) { flex: 1; min-height: 0; max-height: none; }
     }
     .directions { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 12px; background: var(--card); }
     .directions button { min-height: 42px; border: 0; border-radius: 9px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-dim); background: transparent; cursor: pointer; }
-    .directions [aria-pressed="true"] { background: #113a31; color: #69ebbe; box-shadow: inset 0 0 0 1px #236e58; }
+    .directions [aria-pressed="true"] { background: #dbf4ee; color: #006e61; box-shadow: inset 0 0 0 1px #a0dbce; }
     #modeHint { margin: 0 4px; }
-    .msg-item[data-direction]::before { content: attr(data-direction); color: #69ebbe; font-size: 12px; }
-    .msg-item[data-direction][data-target="ES"]::before { color: #fdcb83; }
+    .msg-item[data-direction]::before { content: attr(data-direction); color: #006e61; font-size: 12px; }
+    .msg-item[data-direction][data-target="ES"]::before { color: #92520a; }
     @media (max-height: 520px) {
-      main:has(.settings-panel[open]) .directions, #modeHint { display:none; }
+      main:has(#settingsPanel:not([hidden])) .directions, #modeHint { display:none; }
     }
   </style>
 </head>
@@ -143,15 +156,34 @@
       <button type="button" id="twoWayBtn" aria-pressed="false">中文 ⇄ 西语</button>
     </div>
     <p class="hint" id="modeHint" hidden>互译同时使用两个会话，音频输入按两路计费。</p>
-    <details id="settingsPanel" class="settings-panel" open>
-      <summary>⚙️ 参数与麦克风设置</summary>
-      <div class="settings-body">
-        <div id="envHint" class="hint" role="status">请用浏览器打开并启用 JavaScript。</div>
+    <nav aria-label="同传工具">
+      <button id="keyBtn" aria-expanded="false" aria-controls="keyPane"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 12a5 5 0 1 0-3-3L3 17v4h4v-3h3v-2z M17 7h.01"/></svg>密钥</button>
+      <button id="audioBtn" aria-expanded="false" aria-controls="audioPane"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 13v-2a8 8 0 0 1 16 0v2 M4 12h4v8H6a2 2 0 0 1-2-2z M20 12h-4v8h2a2 2 0 0 0 2-2z"/></svg>收音</button>
+      <button id="languageBtn" aria-expanded="false" aria-controls="languagePane"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h12M9 2v3M12 5Q11 13 3 17M5 9q2 4 6 6M13 21l4-11 4 11M15 17h4"/></svg>语言与声音</button>
+      <button id="termsBtn" aria-expanded="false" aria-controls="termsPane"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>术语表</button>
+      <button id="exportBtn" aria-expanded="false" aria-controls="exportPane"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M4 12v8q0 1 1 1h14q1 0 1-1v-8"/></svg>纪要导出</button>
+    </nav>
+    <section id="settingsPanel" hidden>
+      <div class="panel-title"><strong id="panelName"></strong><button id="doneBtn">完成</button></div>
+      <div class="settings-body" id="keyPane" hidden>
         <label class="field">
           Gemini API Key
           <input type="password" id="apiKeyInput" placeholder="试麦无需填写，翻译时粘贴密钥" autocomplete="off" />
         </label>
         <label class="checkbox-row"><input type="checkbox" id="rememberKey" />在此浏览器记住密钥（明文，仅限私人设备）</label>
+
+      </div>
+      <div class="settings-body" id="audioPane" hidden>
+        <div id="envHint" class="hint" role="status">请用浏览器打开并启用 JavaScript。</div>
+        <label class="field">
+          收听方式（调整收音处理）
+          <select id="audioModeSelect">
+            <option value="headset_far" selected>戴耳机听会议（远距离，关闭降噪）</option>
+            <option value="headset_near">戴耳机交谈（近距离，开启降噪）</option>
+            <option value="speaker">手机外放（消除回声）</option>
+          </select>
+          <span class="hint">请先在系统里选好耳机或扬声器。这里仅调整收音处理。互译外放时请等播报结束再说话，戴耳机可持续收音。</span>
+        </label>
 
         <div class="field">
           <label for="micSelect">麦克风音源（会议远场优先选手机内置麦克风）</label>
@@ -162,6 +194,8 @@
           </div>
         </div>
 
+      </div>
+      <div class="settings-body" id="languagePane" hidden>
         <div class="row-inline">
           <label class="field">
             单向译入语言
@@ -183,20 +217,12 @@
           </label>
         </div>
 
+      </div>
+      <div class="settings-body" id="termsPane" hidden>
         <label class="field">
-          收听方式 / 收音模式（运行中可切换）
-          <select id="audioModeSelect">
-            <option value="headset_far" selected>耳机 · 远场（关降噪）</option>
-            <option value="headset_near">耳机 · 近距（开降噪）</option>
-            <option value="speaker">手机外放（开回声消除）</option>
-          </select>
-          <span class="hint">请先在系统里选好耳机或扬声器。这里仅调整收音处理。互译外放时请等播报结束再说话，戴耳机可持续收音。</span>
-        </label>
-
-        <label class="field">
-          术语表（只在连接时生效；运行中修改会自动无缝切换到新会话）
+          西语 = 中文 · 每行一组
           <textarea id="promptInput">术语对照（按此翻译）：
-ITO / Inspección Técnica de Obras = 业主现场监理
+Inspector Fiscal = 业主现场监理
 obra gruesa = 主体结构
 terminaciones = 装饰装修
 instalaciones / MEP = 机电安装
@@ -207,7 +233,6 @@ hormigón = 混凝土
 subcontratista = 分包商
 plazo = 工期
 mandante = 业主（甲方）
-inspector fiscal = 业主驻场检查员
 libro de obra = 施工日志
 obra extraordinaria / aumento de obra = 新增工程
 orden de cambio = 变更令
@@ -218,10 +243,19 @@ itemizado / partida = 工程量清单 / 清单子目
 cubicación = 工程量计量
 carta Gantt = 进度计划横道图
 multa = 罚款</textarea>
-          <span class="hint">翻译模型会忽略或被“角色扮演/格式要求”类指令干扰，这里只放术语对照，越短越稳。</span>
+          <span class="hint">同传中修改术语会自动切换到新会话。</span>
         </label>
-      </div>
-    </details>
+
+        <input hidden type="file" id="termFile" accept=".txt,.md,.csv,.tsv">
+        <button class="btn-small" id="importBtn">导入术语文件</button>
+        <span class="hint">UTF-8 文本（TXT、MD、CSV、TSV），可用等号、逗号或制表符分隔。同名词条会更新。</span>
+        <span id="importResult" role="status" class="hint"></span>      </div>
+      <div class="settings-body" id="exportPane" hidden>
+
+        <label class="field">导出内容<select id="scope"><option value="target">仅译文</option><option value="both">双语对照</option></select></label>
+        <div class="row-inline"><button class="btn-small" id="downloadBtn">下载 Markdown (.md)</button><button class="btn-small" id="shareBtn">分享至其他应用</button></div>
+        <span class="hint">优先分享 MD 文件，设备不支持时分享文本。刷新前请保存记录。</span>      </div>
+    </section>
 
     <div class="transcript-box">
       <div class="transcript-header">
@@ -239,9 +273,10 @@ multa = 罚款</textarea>
       </div>
       <div id="transcriptList">
         <div class="empty-hint">
-          先选收音模式，点「试麦 5 秒」检查音量。<br />
-          试麦仅在本机运行。开始同传后，音频和术语表会发送给 Google Gemini。<br />
-          选「中文 ⇄ 西语」可自动互译，选左侧恢复单向翻译。
+          <svg class="wave" viewBox="0 0 68 44" aria-hidden="true"><path stroke-width="4" d="M4 20v4m10-12v20m10-15v10M34 4v36m10-27v18m10-21v24m10-14v4"/></svg>
+          <strong>准备开始同传</strong>
+          点「密钥」填写 Gemini API Key<br>点「收音」选择耳机或外放，也可以先试麦
+          <small>试麦仅在本机运行。开始同传后，音频和术语表会发送给 Google Gemini。</small>
         </div>
       </div>
       <button type="button" id="jumpBtn" class="jump-btn">↓ 回到最新</button>
@@ -303,7 +338,21 @@ function loadSettings() {
   if (!el.targetLangSelect.value) el.targetLangSelect.value = "zh-Hans";
   el.voiceSelect.value = store.get("g4lt_voice") || "";
   const p = store.get("g4lt_prompt");
-  if (p !== null && !p.startsWith("你是一名专业同声传译员")) el.promptInput.value = p;
+  if (p !== null && !p.startsWith("你是一名专业同声传译员")) {
+    el.promptInput.value = p;
+    if (!store.get("g4lt_inspector_v1") && p.trim()) {
+      const lines = p.split(/\r?\n/);
+      const oldTerm = /^\s*ITO\s*\/\s*Inspección Técnica de Obras\s*[=＝].*$/i;
+      const inspector = /^\s*Inspector\s+Fiscal\s*[=＝].*$/i;
+      const index = lines.findIndex(line => oldTerm.test(line) || inspector.test(line));
+      const kept = lines.filter(line => !oldTerm.test(line) && !inspector.test(line));
+      kept.splice(index < 0 ? kept.length : index, 0, "Inspector Fiscal = 业主现场监理");
+      el.promptInput.value = kept.join("\n");
+    }
+  }
+  if (p === null || p === el.promptInput.value || store.set("g4lt_prompt", el.promptInput.value)) {
+    store.set("g4lt_inspector_v1", "1");
+  }
   const ff = store.get("g4lt_far_field");   // 兼容旧版的复选框设置
   el.audioModeSelect.value = store.get("g4lt_audio_mode") || (ff === "false" ? "headset_near" : "headset_far");
   if (!el.audioModeSelect.value) el.audioModeSelect.value = "headset_far";
@@ -399,7 +448,7 @@ function showMicProblem(err) {
   const reason = micProblem(err);
   el.envHint.textContent = reason;
   el.envHint.classList.add("error");
-  el.settingsPanel.open = true;
+  openPanel("audio");
   el.settingsPanel.scrollTop = 0;
   setStatus("error", err.name === "NotAllowedError" ? "未获麦克风权限" : "收音启动失败");
   showToast(reason, 5000);
@@ -428,9 +477,12 @@ async function populateMicrophones(requestPerm = false, activeDeviceId = "") {
     mics.forEach((mic, idx) => {
       const opt = document.createElement("option");
       opt.value = mic.deviceId;
-      opt.textContent = mic.label || `麦克风 ${idx + 1}`;
+      opt.textContent = mic.label.replace(/communications|comunicaciones/ig,"通信")
+        .replace(/default|predeterminado/ig,"默认").replace(/headphones?|headset|auriculares/ig,"耳机")
+        .replace(/speakers?|altavoces/ig,"扬声器").replace(/microphone|micrófono/ig,"麦克风")
+        .replace(/built-in|integrado/ig,"内置").replace(/bluetooth/ig,"蓝牙") || `麦克风 ${idx + 1}`;
       el.micSelect.appendChild(opt);
-      const l = opt.textContent.toLowerCase();
+      const l = mic.label.toLowerCase();
       const isBt = /bluetooth|headset|hands-free|airpods|buds|蓝牙|耳机/.test(l);
       if (!preferredId && !isBt && /speakerphone|built-in|internal|bottom|内置|手机/.test(l)) preferredId = mic.deviceId;
     });
@@ -704,7 +756,7 @@ async function restartCapture() {
     if (id !== runId) return;
     stopSession();
     setStatus("error", "麦克风切换失败 · 同传已停止");
-    el.settingsPanel.open = true;
+    openPanel("audio");
     showToast("切换麦克风失败: " + e.message, 4000);
   } finally { if (id === runId) lockMicrophone(false); }
 }
@@ -910,7 +962,7 @@ function promote(sess) {
   clearTimeout(ch.rotateTimer);
   ch.rotateTimer = setTimeout(() => connect(ch), ROTATE_AFTER_MS);
   updateConnectionStatus();
-  if ([...channels.values()].every(c => c.active)) el.settingsPanel.open = false;
+
 }
 
 function seal(sess) {
@@ -1011,7 +1063,7 @@ function onSessionClose(sess, ev) {
     stopSession();
     setStatus("error", "连接失败 " + reason);
     showToast("多次连接失败 " + reason, 6000);
-    el.settingsPanel.open = true;
+    openPanel("key");
     return;
   }
   updateConnectionStatus();
@@ -1071,11 +1123,11 @@ function checkEnvironment() {
 async function startSession(testOnly = false) {
   if (isRunning || !checkEnvironment()) return;
   if (!testOnly && !el.apiKeyInput.value.trim()) {
-    el.settingsPanel.open = true; el.apiKeyInput.focus();
+    openPanel("key"); el.apiKeyInput.focus();
     showToast("请先填写 Gemini API Key");
     return;
   }
-  if (!testOnly) saveSettings();
+  if (!testOnly) { saveSettings(); openPanel(); }
   for (const sess of draining) finishDrain(sess);
   const id = ++runId;
   testing = testOnly;
@@ -1175,6 +1227,115 @@ function setCaptionView(view) {
 }
 el.captionView.addEventListener("change", () => setCaptionView(el.captionView.value));
 
+const tools = document.querySelectorAll("nav button");
+function openPanel(name) {
+  for (const btn of tools) {
+    const active = btn.id === name + "Btn";
+    btn.setAttribute("aria-expanded", String(active));
+    $(btn.getAttribute("aria-controls")).hidden = !active;
+    if (active) $("panelName").textContent = btn.textContent;
+  }
+  el.settingsPanel.hidden = !name;
+  el.settingsPanel.scrollTop = 0;
+}
+for (const btn of tools) btn.onclick = () =>
+  openPanel(btn.getAttribute("aria-expanded") === "true" ? null : btn.id.slice(0,-3));
+$("doneBtn").onclick = () => {
+  document.querySelector('nav [aria-expanded="true"]')?.focus();
+  openPanel();
+};
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !el.settingsPanel.hidden) $("doneBtn").click();
+});
+
+function termPair(line) {
+  const raw = line.trim().replace(/^[-*]\s+/, "");
+  const pair = /[=＝\t]/.test(raw) ? raw.split(/[=＝\t]/) :
+    raw.includes("|") ? raw.replace(/^\||\|$/g,"").split("|") :
+    raw.split(/[,;，](?=(?:[^"]*"[^"]*")*[^"]*$)/);
+  const [a,b] = pair.map(v => v.trim().replace(/^"(.*)"$/, "$1").replace(/""/g,'"').trim());
+  if (pair.length !== 2 || !a || !b || /^:?-+:?$/.test(a) ||
+      /^(西语|西班牙语|原文|术语|es|español|source)$/i.test(a) && /^(中文|译文|zh|chino|target)$/i.test(b)) return;
+  return [a,b];
+}
+$("importBtn").onclick = () => $("termFile").click();
+$("termFile").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = "";
+  const result = $("importResult");
+  if (file.size > 1024*1024) { result.textContent = "文件超过 1 MB，请分批导入。"; return; }
+  try {
+    const text = new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+    const lines = el.promptInput.value.trim().split(/\r?\n/).filter(Boolean);
+    const key = str => str.normalize().toLowerCase().replace(/\s*\/\s*/g,"/");
+    const positions = new Map();
+    lines.forEach((line,i) => {
+      const pair = termPair(line);
+      if (pair) positions.set(key(pair[0]),i);
+    });
+    let added=0, updated=0, skipped=0;
+    for (const row of text.split(/\r\n?|\n/)) {
+      if (!row.trim()) continue;
+      const pair = termPair(row);
+      if (!pair) { skipped++; continue; }
+      const k = key(pair[0]), entry = pair.join(" = ");
+      if (positions.has(k)) {
+        const i = positions.get(k);
+        if (lines[i] === entry) { skipped++; continue; }
+        lines[i] = entry;
+        updated++;
+      } else {
+        positions.set(k,lines.length);
+        lines.push(entry);
+        added++;
+      }
+    }
+    if (added || updated) {
+      el.promptInput.value = lines.join("\n");
+      el.promptInput.dispatchEvent(new Event("change"));
+    }
+    result.textContent = '新增 '+added+' 条，更新 '+updated+' 条，跳过 '+skipped+' 条。';
+  } catch { result.textContent = "读取失败，请检查文件是否为 UTF-8 文本。"; }
+  result.scrollIntoView({block:"nearest"});
+};
+
+async function exportTranscript(share) {
+  const both = $("scope").value === "both";
+  const blocks = [];
+  for (const row of el.transcriptList.querySelectorAll(".msg-item")) {
+    const src = row.querySelector(".msg-src").textContent.trim();
+    const dst = row.querySelector(".msg-dst").textContent.trim();
+    if (both && src) blocks.push("**原文**  "+src);
+    if (dst) blocks.push((both ? "**译文**  " : "")+dst);
+  }
+  if (!blocks.length) return showToast(both ? "暂无字幕可导出" : "暂无译文可导出");
+  const title = both ? "同传双语记录" : "同传译文";
+  const now = new Date();
+  const stamp = new Date(now - now.getTimezoneOffset()*60000).toISOString().slice(0,19).replace("T","_").replace(/:/g,"-");
+  const text = "# "+title+"\n\n"+now.toLocaleString()+"\n\n"+blocks.join("\n\n")+"\n";
+  const file = new File([text], title+"_"+stamp+".md", {type:"text/markdown"});
+  if (share && navigator.share) {
+    try {
+      const files = [file];
+      await navigator.share(navigator.canShare?.({files}) ? {title,files} : {title,text});
+      return;
+    } catch (err) {
+      if (err.name === "AbortError") return;
+    }
+  }
+  if (share) showToast("无法调用系统分享，已改为下载 MD 文件");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href),60000);
+}
+$("downloadBtn").onclick = () => exportTranscript(false);
+$("shareBtn").onclick = () => exportTranscript(true);
+
 el.copyBtn.addEventListener("click", async () => {
   const lines = [];
   for (const node of el.transcriptList.querySelectorAll(".msg-item")) {
@@ -1214,6 +1375,7 @@ window.addEventListener("pagehide", () => {
 loadSettings();
 renderMode();
 if (checkEnvironment()) populateMicrophones(false);
+else openPanel("audio");
 </script>
 </body>
 </html>
