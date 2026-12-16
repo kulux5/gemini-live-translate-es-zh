@@ -81,6 +81,14 @@
 
     .transcript-box { flex: 1; background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; position: relative; }
     .transcript-header { padding: 8px 12px; border-bottom: 1px solid var(--card-border); display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-dim); gap: 8px; }
+    #captionToggle { flex:none; display:flex; align-items:center; gap:5px; min-height:44px; padding:0; background:none; border:0; font:inherit; color:var(--text); cursor:pointer }
+    #captionToggle::after { content:""; width:32px; height:18px; border-radius:10px; background:radial-gradient(circle at 9px 50%, white 6px, transparent 7px) #738498 }
+    #captionToggle[aria-checked="true"]::after { background:radial-gradient(circle at 23px 50%, white 6px, transparent 7px) var(--accent) }
+    #captionsOff { margin:auto; overflow:auto; padding:12px; text-align:center; color:var(--text-dim); font-size:13px; line-height:1.7 }
+    #captionsOff strong { display:block; color:var(--text); font-size:17px; margin-bottom:4px }
+    #skipZhRow { border-top:1px solid var(--card-border); padding-top:10px }
+    #skipZhRow label { min-height:36px; font-weight:600 }
+    #languagePane .row-inline { align-items:flex-start }
     .transcript-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
     .transcript-actions button, .transcript-actions select { background: transparent; border: 1px solid #d2dee7; color: var(--text-dim); border-radius: 6px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
     .transcript-actions select { width: auto; color-scheme: light; color: var(--text); }
@@ -125,9 +133,10 @@
       .toast { width: max-content; }
     }
     @media (max-width: 389px) {
-      .transcript-header > span { display: none; }
-      .transcript-actions { width: 100%; justify-content: space-between; }
-      .transcript-actions button { flex: 1; }
+      .transcript-header { gap:4px; padding-inline:6px }
+      .transcript-actions { flex:1; flex-wrap:nowrap }
+      .transcript-actions button { flex:1; padding-inline:4px }
+      .transcript-actions select { padding-inline:4px }
     }
     @media (max-height: 520px) {
       main:has(#settingsPanel:not([hidden])) .transcript-box { display: none; }
@@ -257,6 +266,10 @@
           </label>
         </div>
 
+        <div id="skipZhRow">
+          <label class="checkbox-row"><input type="checkbox" id="skipZh" checked aria-describedby="skipZhHelp">单向翻译时忽略中文发言</label>
+          <div id="skipZhHelp" class="hint">仅用于「西语 → 中文」。尽量避免用中文复述，中文原文仍保留在双语记录里。</div>
+        </div>
       </div>
       <div class="settings-body" id="termsPane" hidden>
         <details>
@@ -307,17 +320,22 @@ multa = 罚款</textarea>
 
     <div class="transcript-box">
       <div class="transcript-header">
-        <span>实时双语字幕</span>
+        <button type="button" id="captionToggle" role="switch" aria-checked="true" aria-controls="transcriptList">字幕</button>
         <div class="transcript-actions">
           <select id="captionView" aria-label="字幕显示" title="字幕显示">
             <option value="both">双语</option>
             <option value="target">仅译文</option>
             <option value="source">仅原文</option>
+            <option value="off">关闭字幕</option>
           </select>
           <button type="button" id="fontBtn" title="切换字号">A+</button>
           <button type="button" id="copyBtn">复制</button>
           <button type="button" id="clearBtn">清空</button>
         </div>
+      </div>
+      <div id="captionsOff" hidden>
+        <strong>字幕已关闭</strong>
+        <span id="captionAudioState"></span><br>仍可复制和导出本次记录
       </div>
       <div id="transcriptList">
         <div class="empty-hint">
@@ -360,6 +378,7 @@ const el = {
   apiKeyInput: $("apiKeyInput"), micSelect: $("micSelect"), refreshMicBtn: $("refreshMicBtn"),
   rememberKey: $("rememberKey"), testMicBtn: $("testMicBtn"), envHint: $("envHint"),
   targetLangSelect: $("targetLangSelect"), voiceSelect: $("voiceSelect"),
+  skipZh: $("skipZh"), captionToggle: $("captionToggle"),
   audioModeSelect: $("audioModeSelect"), promptInput: $("promptInput"), contextInput: $("contextInput"),
   transcriptList: $("transcriptList"), copyBtn: $("copyBtn"), clearBtn: $("clearBtn"),
   captionView: $("captionView"), fontBtn: $("fontBtn"), jumpBtn: $("jumpBtn"),
@@ -391,6 +410,7 @@ function loadSettings() {
   el.targetLangSelect.value = LANG_MIGRATE[lang] || lang || "zh-Hans";
   if (!el.targetLangSelect.value) el.targetLangSelect.value = "zh-Hans";
   el.voiceSelect.value = store.get("g4lt_voice") || "";
+  el.skipZh.checked = store.get("g4lt_skip_zh") !== "false";
   el.contextInput.value = store.get("g4lt_context") ?? el.contextInput.defaultValue;
   const p = store.get("g4lt_prompt");
   if (p !== null && !p.startsWith("你是一名专业同声传译员")) {
@@ -425,6 +445,7 @@ function saveSettings() {
   }
   store.set("g4lt_target_lang", el.targetLangSelect.value);
   store.set("g4lt_voice", el.voiceSelect.value);
+  store.set("g4lt_skip_zh", String(el.skipZh.checked));
   store.set("g4lt_prompt", el.promptInput.value);
   store.set("g4lt_context", el.contextInput.value);
   if (!twoWay) {
@@ -441,6 +462,7 @@ function renderMode() {
   $("talkPad").hidden = !pushToTalk;
   $("speakZh").disabled = $("speakEs").disabled = !isRunning || testing || micLocked || !pushToTalk;
   el.targetLangSelect.disabled = twoWay;
+  el.skipZh.disabled = twoWay || el.targetLangSelect.value !== "zh-Hans";
   el.modeHint.hidden = !twoWay;
   const active = isRunning && !testing;
   const output = isMuted ? "播报已静音" : outputLabel || (active ? "请确认系统外放" : "扬声器优先");
@@ -491,6 +513,8 @@ function changeMode(enabled, manual = false) {
     for (const ch of channels.values()) {
       if (!enabled && ch.code !== el.targetLangSelect.value) closeChannel(ch, false);
       else if (enabled && ch.code === "en") closeChannel(ch, false);
+      // 单向专用提示只能在建连时设置，进出自动互译时不能复用带不同提示的连接。
+      else if (ch.code === "zh-Hans" && el.skipZh.checked) closeChannel(ch, false);
     }
     restartCapture();
     return;
@@ -513,7 +537,7 @@ $("resetContext").onclick = () => {
   el.contextInput.value = el.contextInput.defaultValue;
   el.contextInput.dispatchEvent(new Event("change"));
 };
-[el.voiceSelect, el.promptInput, el.contextInput].forEach(n => n.addEventListener("change", () => {
+[el.voiceSelect, el.promptInput, el.contextInput, el.skipZh].forEach(n => n.addEventListener("change", () => {
   saveSettings();
   if (!isRunning || testing || pushToTalk) return;
   clearTimeout(settingsDebounce);
@@ -980,7 +1004,7 @@ function createSegments(target) {
 const SRC_END = /[.!?…。！？]["'»」』)]?\s*$/;
 const DST_END = /[。！？!?.…]["'”」』)]?\s*$/;
 
-function newItem(seg) {
+function createCaptionRow(seg) {
   el.transcriptList.querySelector(".empty-hint")?.remove();
   const node = document.createElement("div");
   node.className = seg.end ? "msg-item" : "msg-item live";
@@ -991,10 +1015,29 @@ function newItem(seg) {
   node.append(src, dst);
   if (!seg.end) el.transcriptList.querySelector(".msg-item.live")?.classList.remove("live");
   el.transcriptList.insertBefore(node, seg.end);
-  const prev = seg.items[seg.items.length - 1];
-  if (prev) prev.node.classList.remove("live");
-  seg.items.push({ node, src, dst });
+  seg.lastNode?.classList.remove("live");
+  seg.lastNode = node;
+  return {node, src, dst};
+}
+
+function newItem(seg) {
+  seg.items.push(createCaptionRow(seg));
   return seg.items.length - 1;
+}
+
+// 中文原文单独显示、复制和导出，不占用等待西语译文的行。
+function appendChineseOriginal(seg, text) {
+  const now = performance.now();
+  if (!seg.zh || now - seg.zh.at > SEG_GAP_MS || seg.zh.src.textContent.length > 240 ||
+      (seg.zh.checked && SRC_END.test(seg.zh.src.textContent))) {
+    const item = createCaptionRow(seg);
+    item.node.dataset.source = "ZH";
+    seg.zh = {src:item.src, at:now};
+  }
+  seg.zh.src.textContent += text;
+  seg.zh.at = now;
+  seg.lastSrcAt = -Infinity;
+  scheduleScroll();
 }
 
 function appendSource(seg, text, lang) {
@@ -1008,9 +1051,14 @@ function appendSource(seg, text, lang) {
     seg.srcIdx = seg.srcIdx + 1 < seg.items.length ? seg.srcIdx + 1 : newItem(seg);
     it = seg.items[seg.srcIdx];
   }
+  if (seg.zh) {
+    it.afterChinese = true;
+    seg.zh = null;
+  }
   if (lang) it.node.dataset.source = lang.split("-")[0].toUpperCase();
   it.src.textContent += text;
   seg.lastSrcAt = now;
+  seg.lastForeignAt = now;
   scheduleScroll();
 }
 
@@ -1021,7 +1069,9 @@ function appendTarget(seg, text) {
   const cur = it.dst.textContent;
   // 译文跟随原文分段：原文已进入下一段且本段译文已成句，才换段；长停顿或过长时强制换段
   const srcAhead = seg.dstIdx < seg.srcIdx;
-  if (cur && ((srcAhead && (DST_END.test(cur) || seg.dual && it.node !== el.transcriptList.lastElementChild)) || now - seg.lastDstAt > SEG_GAP_MS * 1.5 || cur.length > 160)) {
+  const split = srcAhead && (seg.items[seg.dstIdx + 1].afterChinese || DST_END.test(cur) ||
+    (seg.dual && it.node !== el.transcriptList.lastElementChild));
+  if (cur && (split || now - seg.lastDstAt > SEG_GAP_MS * 1.5 || cur.length > 160)) {
     seg.dstIdx = seg.dstIdx + 1 < seg.items.length ? seg.dstIdx + 1 : newItem(seg);
     it = seg.items[seg.dstIdx];
   }
@@ -1038,10 +1088,11 @@ el.transcriptList.addEventListener("scroll", () => {
   el.jumpBtn.classList.toggle("show", !stick);
 }, { passive: true });
 function scheduleScroll() {
-  if (scrollQueued) return;
+  if (scrollQueued || el.transcriptList.hidden) return;
   scrollQueued = true;
   requestAnimationFrame(() => {
     scrollQueued = false;
+    if (el.transcriptList.hidden) return;
     if (stick) el.transcriptList.scrollTop = el.transcriptList.scrollHeight;
     else el.jumpBtn.classList.add("show");
   });
@@ -1207,6 +1258,8 @@ function buildSetup(code) {
   }
   const instructions = [
     direction,
+    !twoWay && code === "zh-Hans" && el.skipZh.checked &&
+      "只翻译西班牙语发言。听到独立的中文发言时保持静默，不翻译、不复述。中西语交替时只译西语部分，保留西语句子中的中文人名、地名和专业术语。",
     pushToTalk && (code === "es" ? "本轮发言为中文，可能夹杂西班牙语专有名词。" : "本轮发言为西班牙语，可能夹杂中文专有名词。"),
     "忠实传达原意，准确保留人名、地名、项目名称、专业缩写、数字、金额、日期和计量单位。只翻译发言，不解释、不总结、不补充。",
     context && "翻译背景：\n" + context,
@@ -1274,7 +1327,8 @@ function promote(sess) {
 }
 
 function seal(sess) {
-  sess.seg.items.at(-1)?.node.classList.remove("live");
+  finishRepeatCheck(sess, true);
+  sess.seg.lastNode?.classList.remove("live");
 }
 
 function retire(sess, graceMs) {
@@ -1287,6 +1341,7 @@ function retire(sess, graceMs) {
   sess.drainTimer = setTimeout(() => finishDrain(sess), graceMs);
 }
 function finishDrain(sess) {
+  finishRepeatCheck(sess, true);
   clearTimeout(sess.drainTimer);
   draining.delete(sess);
   sess.seg.end.remove();
@@ -1301,7 +1356,13 @@ function showInput(sess, input) {
     return;
   }
   if (!seg.dual) {
-    if (!isPlaybackEcho(input.languageCode)) appendSource(seg, input.text, input.languageCode);
+    if (isPlaybackEcho(input.languageCode)) return;
+    const lang = input.languageCode?.split("-")[0].toLowerCase();
+    const chinese = lang === "zh" || lang === "cmn" ||
+      (!lang && !/\p{Script=Latin}/u.test(input.text) &&
+        (/\p{Script=Han}/u.test(input.text) || (seg.zh && !/\p{L}/u.test(input.text))));
+    if (sess.target === "ZH" && chinese) appendChineseOriginal(seg, input.text);
+    else appendSource(seg, input.text, input.languageCode);
     return;
   }
   // 两个会话都能转写同一句。只把原文显示在译往另一种语言的那一侧。
@@ -1322,6 +1383,61 @@ function showInput(sess, input) {
       seg.languageAt - lastDualSource.at < 350) return;
   if (key) lastDualSource = {key, target:sess.target, at:seg.languageAt};
   appendSource(seg, input.text, source);
+}
+
+// 原文、译文、音频可能分开到达。仅在刚听到独立中文时短暂等待复述证据。
+// 不根据最近一次语种一刀切静音，以免吃掉前一句西语迟到的译文。
+function normalizedSpeech(text) {
+  return text.normalize("NFKC").replace(/[\p{P}\s]/gu, "");
+}
+function deliverOutput(sess, text, audio) {
+  if (text) appendTarget(sess.seg, text);
+  if (sess === sess.ch.active) for (const data of audio) enqueuePcm24k(data, sess);
+}
+function finishRepeatCheck(sess, keep) {
+  const pending = sess.repeatCheck;
+  if (!pending) return;
+  clearTimeout(pending.timer);
+  sess.repeatCheck = null;
+  if (keep) deliverOutput(sess, pending.text, pending.audio);
+}
+function handleOutput(sess, sc) {
+  const seg = sess.seg, now = performance.now();
+  const text = sc.outputTranscription?.text || "";
+  const audio = (sc.modelTurn?.parts || []).map(p => p.inlineData?.data).filter(Boolean);
+  const zh = seg.zh;
+  const eligible = el.skipZh.checked && zh && now - zh.at < 4000 &&
+    zh.at - (seg.lastForeignAt ?? -Infinity) > 3000;
+  if (sess.repeatCheck && (!eligible || sess.repeatCheck.zh !== zh)) finishRepeatCheck(sess, true);
+  if (!eligible) return deliverOutput(sess, text, audio);
+  // 紧随已确认复述的音频可能单独送达。遇到新译文或音频中断，立即放行。
+  if (zh.repeatUntil) {
+    if (now < zh.repeatUntil && !normalizedSpeech(text)) {
+      if (audio.length) zh.repeatUntil = now + 500;
+      return;
+    }
+    zh.repeatUntil = 0;
+  }
+  const source = normalizedSpeech(zh.src.textContent);
+  if (zh.checked || !/\p{Script=Han}.*\p{Script=Han}/u.test(source)) return deliverOutput(sess, text, audio);
+  if (!sess.repeatCheck && (text || audio.length)) {
+    sess.repeatCheck = { zh, text:"", audio:[], timer:setTimeout(() => {
+      finishRepeatCheck(sess, true);
+    }, 220) };
+  }
+  const pending = sess.repeatCheck;
+  if (!pending) return;
+  pending.text += text;
+  if (!isMuted) pending.audio.push(...audio);
+  const output = normalizedSpeech(pending.text);
+  if (output === source) {
+    zh.checked = true;
+    zh.repeatUntil = now + 500;
+    finishRepeatCheck(sess, false);
+  } else if (!source.startsWith(output) || sc.turnComplete || sc.generationComplete) {
+    zh.checked = true;
+    finishRepeatCheck(sess, true);
+  }
 }
 
 function onSessionMessage(sess, ev) {
@@ -1346,14 +1462,15 @@ function onSessionMessage(sess, ev) {
     updateConnectionStatus();
   }
   if (sc.inputTranscription?.text) showInput(sess, sc.inputTranscription);
-  if (sc.outputTranscription?.text) appendTarget(sess.seg, sc.outputTranscription.text);
-  if (sess === ch.active) {
-    if (sc.interrupted) clearPlaybackQueue(sess);
-    for (const part of sc.modelTurn?.parts || []) {
-      if (part.inlineData?.data) enqueuePcm24k(part.inlineData.data, sess);
-    }
+  if (sess === ch.active && sc.interrupted) {
+    if (sess.repeatCheck) sess.repeatCheck.audio.length = 0;
+    clearPlaybackQueue(sess);
   }
-  if (sc.turnComplete || sc.generationComplete) sess.seg.lastSrcAt = -Infinity;
+  handleOutput(sess, sc);
+  if (sc.turnComplete || sc.generationComplete) {
+    sess.seg.lastSrcAt = -Infinity;
+    sess.seg.zh = null;
+  }
 }
 
 function onSessionClose(sess, ev) {
@@ -1543,9 +1660,14 @@ el.muteBtn.addEventListener("click", () => {
   renderMode();
   el.muteBtn.classList.toggle("muted", isMuted);
   el.muteBtn.textContent = isMuted ? "🔇" : "🔊";
-  if (isMuted) { clearPlaybackQueue(); if (turn) turn.audio.length = 0; }
+  if (isMuted) {
+    clearPlaybackQueue();
+    if (turn) turn.audio.length = 0;
+    for (const {active} of channels.values()) if (active?.repeatCheck) active.repeatCheck.audio.length = 0;
+  }
   updateConnectionStatus();
-  showToast(isMuted ? "已静音（仅显示字幕）" : "已恢复语音播报");
+  updateCaptionAudioState();
+  showToast(isMuted ? (el.transcriptList.hidden ? "播报和字幕均已关闭，仍会记录" : "已静音（仅显示字幕）") : "已恢复语音播报");
 });
 
 // ==================== 字幕工具栏 ====================
@@ -1556,12 +1678,31 @@ function applyFont(idx) {
 }
 el.fontBtn.addEventListener("click", () => { applyFont((Number(el.fontBtn.dataset.idx) + 1) % FONT_SIZES.length); scheduleScroll(); });
 
+function updateCaptionAudioState() {
+  $("captionAudioState").textContent = isMuted ? "语音也已静音，点左下角恢复播报" : "语音播报已开启";
+}
 function setCaptionView(view) {
-  el.captionView.value = ["both", "target", "source"].includes(view) ? view : "both";
-  el.transcriptList.dataset.view = el.captionView.value;
+  const off = view === "off";
+  const last = store.get("g4lt_last_visible_view");
+  const visible = off ? (el.transcriptList.dataset.view || last) : view;
+  const mode = ["both", "target", "source"].includes(visible) ? visible : "both";
+  el.captionView.value = off ? "off" : mode;
+  el.transcriptList.dataset.view = mode;
+  el.transcriptList.hidden = off;
+  $("captionsOff").hidden = !off;
+  el.captionToggle.setAttribute("aria-checked", String(!off));
+  el.captionToggle.title = off ? "开启字幕" : "关闭字幕";
+  el.fontBtn.disabled = off;
+  if (off) {
+    el.jumpBtn.classList.remove("show");
+    stick = true;
+    updateCaptionAudioState();
+    store.set("g4lt_last_visible_view", mode);
+  }
   store.set("g4lt_caption_view", el.captionView.value);
   scheduleScroll();
 }
+el.captionToggle.addEventListener("click", () => setCaptionView(el.transcriptList.hidden ? el.transcriptList.dataset.view : "off"));
 el.captionView.addEventListener("change", () => setCaptionView(el.captionView.value));
 
 const tools = document.querySelectorAll("nav button");
@@ -1701,7 +1842,10 @@ el.clearBtn.addEventListener("click", () => {
   lastDualSource = null;
   for (const sess of draining) finishDrain(sess);
   el.transcriptList.innerHTML = `<div class="empty-hint">字幕已清空</div>`;
-  for (const {active} of channels.values()) if (active) active.seg = createSegments(active.target);
+  for (const {active} of channels.values()) if (active) {
+    finishRepeatCheck(active, false);
+    active.seg = createSegments(active.target);
+  }
   el.jumpBtn.classList.remove("show"); stick = true;
 });
 
